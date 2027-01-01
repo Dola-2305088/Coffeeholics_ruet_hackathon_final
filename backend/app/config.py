@@ -31,6 +31,7 @@ class Settings:
     admin_password: str = os.getenv("ADMIN_PASSWORD", "")
     groq_key: str = os.getenv("GROQ_API_KEY", "")
     groq_models: list[str] = field(default_factory=lambda: _list("GROQ_MODELS", "openai/gpt-oss-120b,openai/gpt-oss-20b"))
+    groq_vision_models: list[str] = field(default_factory=lambda: _list("GROQ_VISION_MODELS", "qwen/qwen3.8-27b"))
     groq_url: str = os.getenv("GROQ_URL", "https://api.groq.com/openai/v1/chat/completions")
     gemini_url: str = os.getenv("GEMINI_URL", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions")
     gemini_key: str = os.getenv("GEMINI_API_KEY", "")

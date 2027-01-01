@@ -58,3 +58,10 @@ def test_without_any_llm_the_word_lists_answer():
 def test_strange_llm_answers_do_not_get_through():
     llm, _ = llm_with({"a": (200, '{"intent": "FREEZE_EVERYTHING", "story": "x"}')})
     assert asyncio.run(understand(llm, "Dhonnobad", "c"))["reader"] == "word lists"
+
+
+def test_a_vision_only_model_reads_no_messages():
+    llm, seen = llm_with({"eyes": (200, '{"x": 1}')})
+    llm.models[0].reads_text = False
+    assert asyncio.run(llm.ask("t", "s", "u")) is None and seen == []
+    assert asyncio.run(llm.ask("t", "s", "u", images=[b"jpeg"])) == {"x": 1}

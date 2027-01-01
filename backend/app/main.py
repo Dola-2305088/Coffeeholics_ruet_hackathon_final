@@ -8,9 +8,10 @@ from fastapi.staticfiles import StaticFiles
 from . import db
 from .config import FRONTEND, settings
 from .engine.manager import Manager
+from .llm.files import find_tesseract
 from .portal import api, auth
 
-VERSION = "v7"          # shows which version is really live
+VERSION = "v8"          # shows which version is really live
 
 
 @asynccontextmanager
@@ -35,7 +36,7 @@ async def events(request: Request, authorization: str = Header("")):
 
 @app.api_route("/health", methods=["GET", "HEAD"])      # uptime monitors ask with HEAD
 def health():
-    return {"ok": True, "version": VERSION}
+    return {"ok": True, "version": VERSION, "scan_reader": "tesseract" if find_tesseract() else "vision model only"}
 
 
 app.include_router(api.router)

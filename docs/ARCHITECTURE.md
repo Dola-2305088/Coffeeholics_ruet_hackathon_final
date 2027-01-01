@@ -100,7 +100,7 @@ sequenceDiagram
 | The same event twice | The event number is stored once |
 | Our backend stops | It loads saved cases, asks the city for missed events, and continues |
 | The LLM is down or at its limit | The next model, then word lists; the case says who read it |
-| A scan can't be read | Text layer, then local OCR, then a vision model; if all fail, the case says so |
+| A scan can't be read | Text layer, then local OCR, then a vision model at Groq, then Gemini; up to four tries; if all fail, the case says so |
 | The Test Runner restarts at R-1 | A new record is made; old runs stay |
 
 ## 6. Privacy

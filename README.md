@@ -4,7 +4,7 @@ One AI service for the five banks of Byte City. It reads customers' messages, fo
 
 - **Backend and front end:** one FastAPI application (`backend/`) that also serves the two panels (`frontend/`, plain JavaScript, no build step).
 - **Records:** Postgres when deployed, SQLite on a laptop.
-- **LLM:** Groq (text) and Gemini (scans), with plain-code answers when neither is available.
+- **LLM:** Groq first, Gemini as the backup; scans are read by Tesseract when it is installed, with plain-code answers when neither is available.
 - **AI tools used to build it:** Claude.
 
 See `docs/ARCHITECTURE.md` for the design, the options we rejected and the limits.
@@ -26,9 +26,9 @@ $env:SESSION_SECRET = "any long text"
 
 In the Test Runner's dashboard, register `http://host.docker.internal:8000/events`, press "Check connection", and start a problem. Open `http://localhost:8000` and sign in as `admin@goldenhour.example`.
 
-Scans need Tesseract. The Docker image has it. On a laptop, run `winget install --id UB-Mannheim.TesseractOCR` and restart the backend; without it, scans depend on Gemini alone.
+Scans need Tesseract. The Docker image has it. On a laptop, run `winget install --id UB-Mannheim.TesseractOCR` and restart the backend; without it, scans go to a Groq vision model, then to Gemini. `/health` shows which reader is in use.
 
-Check the LLM keys with `.\.venv\Scripts\python.exe -m scripts.check_llm`. It tries every configured model once with a Bangla message.
+Check the LLM keys with `.\.venv\Scripts\python.exe -m scripts.check_llm`. It tries every model once with a Bangla message and an invented scan.
 
 ## Tests
 

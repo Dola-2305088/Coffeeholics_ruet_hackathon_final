@@ -26,13 +26,15 @@ class Model:
     url: str
     key: str
     sees_images: bool
+    reads_text: bool = True
     resting_until: float = 0.0
 
 
 def _models() -> list[Model]:
     groq = [Model(m, settings.groq_url, settings.groq_key, False) for m in settings.groq_models if settings.groq_key]
+    seeing = [Model(m, settings.groq_url, settings.groq_key, True, False) for m in settings.groq_vision_models if settings.groq_key]
     gemini = [Model(m, settings.gemini_url, settings.gemini_key, True) for m in settings.gemini_models if settings.gemini_key]
-    return groq + gemini
+    return groq + seeing + gemini          # each scan goes to the fast Groq model first, then to Gemini
 
 
 def _rest(reply: httpx.Response) -> float:
@@ -53,7 +55,7 @@ class LLM:
                   images: list[bytes] = (), max_tokens: int = 700) -> dict | None:
         async with self._turns:
             for model in self.models:
-                if time.monotonic() < model.resting_until or (images and not model.sees_images):
+                if time.monotonic() < model.resting_until or not (model.sees_images if images else model.reads_text):
                     continue
                 answer = await self._try(model, purpose, system, user, case_id, images, max_tokens)
                 if answer is not None:
@@ -71,7 +73,7 @@ class LLM:
                 reply = await self._http.post(model.url, headers=headers, json=plain, timeout=patience)
             if reply.status_code != 200:
                 model.resting_until = time.monotonic() + _rest(reply)
-                error = f"HTTP {reply.status_code}"
+                error = f"HTTP {reply.status_code}: {reply.text[:160]}"
             else:
                 data = reply.json()
                 used = data.get("usage") or {}
@@ -89,10 +91,11 @@ class LLM:
     @staticmethod
     def _body(model: Model, system: str, user: str, images, max_tokens: int) -> dict:
         content = user if not images else [{"type": "text", "text": user}] + [
-            {"type": "image_url", "image_url": {"url": "data:image/png;base64," + base64.b64encode(i).decode()}}
+            {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(i).decode()}}
             for i in images]
+        effort = "none" if model.name.startswith("qwen/") else "low"      # Qwen only knows none or default
         return {"model": model.name, "max_tokens": max_tokens + (2000 if images else 600), "temperature": 0,
-                "reasoning_effort": "low", "response_format": {"type": "json_object"},
+                "reasoning_effort": effort, "response_format": {"type": "json_object"},
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}]}
 
     @staticmethod
