@@ -15,7 +15,8 @@ class CityError(Exception):
     @property
     def unknown(self) -> bool:
         """The request may or may not have worked, so it must be checked before it is repeated."""
-        return self.code in ("BANK_TIMEOUT", "NO_ANSWER")
+        lost_on_the_way = self.status >= 500 and self.code == "HTTP_ERROR"      # a proxy's error page, not the city's answer
+        return self.code in ("BANK_TIMEOUT", "NO_ANSWER") or lost_on_the_way
 
     @property
     def temporary(self) -> bool:
@@ -95,6 +96,14 @@ class CityClient:
     async def inbox(self, after: int) -> list[dict]:
         data = await self.get(f"{self.run}/inbox?after={after}")
         return data if isinstance(data, list) else data.get("events", [])
+
+    async def check(self) -> str:
+        """One easy request that proves the address and the key. Returns "connected" or what is wrong."""
+        try:
+            await self._send("GET", "/v1/documents")
+            return "connected"
+        except CityError as problem:
+            return str(problem)
 
     async def file(self, url: str) -> bytes:
         return (await self._send("GET", url)).content

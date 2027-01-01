@@ -11,7 +11,7 @@ from .engine.manager import Manager
 from .llm.files import find_tesseract
 from .portal import api, auth
 
-VERSION = "v8"          # shows which version is really live
+VERSION = "v9"          # shows which version is really live
 
 
 @asynccontextmanager
@@ -35,8 +35,9 @@ async def events(request: Request, authorization: str = Header("")):
 
 
 @app.api_route("/health", methods=["GET", "HEAD"])      # uptime monitors ask with HEAD
-def health():
-    return {"ok": True, "version": VERSION, "scan_reader": "tesseract" if find_tesseract() else "vision model only"}
+def health(request: Request):
+    return {"ok": True, "version": VERSION, "scan_reader": "tesseract" if find_tesseract() else "vision model only",
+            "city": request.app.state.manager.city_link}
 
 
 app.include_router(api.router)

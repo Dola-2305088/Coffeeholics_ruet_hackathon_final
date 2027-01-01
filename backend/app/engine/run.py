@@ -86,7 +86,7 @@ class Run:
                     await self._handle(event)
                 except CityError as problem:
                     store.add_failure("city", f"{event['kind']}: {problem}", self.uid)
-                    if problem.temporary:
+                    if problem.temporary or problem.code == "WRONG_KEY":      # a run must not miss a bank over a slip we can fix
                         self._spawn(self._again_later())
                         return
                 except Exception as problem:
@@ -94,7 +94,7 @@ class Run:
                 store.event_done(self.uid, event["n"])
 
     async def _again_later(self) -> None:
-        await asyncio.sleep(1)
+        await asyncio.sleep(3)
         await self.work_through_events()
 
     async def _handle(self, event: dict) -> None:

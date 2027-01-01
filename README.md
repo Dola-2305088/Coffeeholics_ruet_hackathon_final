@@ -51,12 +51,14 @@ On Render, `localhost` is Render's own machine, so the live backend can't reach 
 
 ```powershell
 winget install --id Cloudflare.cloudflared
-cloudflared tunnel --url http://localhost:12027
+cloudflared tunnel --protocol http2 --url http://localhost:12027
 ```
 
 1. Copy the `https://....trycloudflare.com` address it prints. On Render, set `CITY_URL` to it and `CITY_KEY` to this Test Runner's key, then save and deploy.
 2. In the dashboard, register `https://<service>.onrender.com/events`, press "Check connection", and start a problem.
 3. Afterwards press Ctrl+C. While the tunnel is open, anyone with the address can reach the dashboard. A new tunnel gets a new address.
+
+`/health` shows `"city":"connected"` when the address and the key are right. "Check connection" refreshes it.
 
 For the evaluation, set both values to the Evaluator's.
 
