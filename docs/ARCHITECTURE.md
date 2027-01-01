@@ -57,12 +57,15 @@ The decision is a sum of signs, each stored in words with its points:
 | +3 the money left within 90 minutes | -4 a shop or agent with a steady past, ordinary amount |
 | +3 another victim's stolen money came here too | -5 the caller describes a quarrel, not theft |
 | +2 far above the account's own past, other strangers paid tonight, or unused for months | -4 a student account that pays a university, in the fee season |
+| +2 this account first sent the payer a small sum, then got a large one (the gift also stops counting as a friendship) | |
 | +1 new SIM, shared phone, first contact, above the bank's guide | -3 the payer dealt with this account before |
 | +1 the caller's claim, and +1 a formal statement | |
 
 We freeze from 4. The largest single sign gives 3, so one sign is never enough, and a caller's word alone is never enough either.
 
 **Following the money.** The newest money in leaves first. Money that was in the account before is counted as the owner's, and frozen money can't have been spent. The trail stops at an honest shop.
+
+**No cash-out is needed.** Money that stays in a strange account can still reach 4 through its size, the first contact and the report. If the account itself shows no thief-like behaviour, the case says so, because it may be an honest first sale: we hold only that amount, and a bank officer decides with proof.
 
 **Releasing money.** We compare what the person says with the records. Someone whose story doesn't fit gets a clear "no" with the reason, and nothing that would help a criminal.
 

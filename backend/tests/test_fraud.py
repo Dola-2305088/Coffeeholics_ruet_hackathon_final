@@ -107,3 +107,51 @@ def test_the_callers_word_alone_never_freezes():
     signs = [{"name": n, "points": 1, "text": ""} for n in ("FIRST_CONTACT", "CALLER_DENIES", "STATEMENT", "UNUSUAL_FOR_PAYER")]
     assert not score.verdict(signs)["freeze"]
     assert score.verdict(signs + [{"name": "LEFT_AT_ONCE", "points": 3, "text": ""}])["freeze"]
+
+
+def moved(amount, out, clock, ref, other="BC-9", day="01"):
+    return {"ref": ref, "at": f"2027-01-{day}T{clock}:00+06:00", "dir": "OUT" if out else "IN", "amount": amount, "other": other, "memo": ""}
+
+
+def names(p, a):
+    return {s["name"] for s in score.signs_of(p, a, (70000, 45000))}
+
+
+def test_a_small_gift_before_a_large_payment_is_a_sign_and_no_friendship():
+    a = arrival(20000)
+    p = profile(monthly=months(60000), transfers=[moved(500, True, "22:30", "TX-0"), a])
+    assert "SMALL_GIFT_FIRST" in names(p, a) and "KNOWN_PAYER" not in names(p, a)
+    told = score.signs_of(p, a, (70000, 45000)) + [score.claim_sign("TRICKED")]
+    assert score.verdict(told)["freeze"]                       # the money is still there: no cash-out is needed
+
+
+def test_old_friends_and_equal_payments_are_no_small_gift():
+    a = arrival(20000)
+    old = {**moved(500, True, "22:30", "TX-0"), "at": "2026-06-01T12:00:00+06:00"}
+    assert "KNOWN_PAYER" in names(profile(transfers=[old, a]), a)
+    assert "KNOWN_PAYER" in names(profile(transfers=[moved(15000, True, "20:00", "TX-0"), a]), a)
+
+
+def test_an_honest_shop_that_gave_a_refund_is_not_frozen():
+    a = arrival(18000)
+    p = profile("BUSINESS", months(50000), [moved(500, True, "22:30", "TX-0"), a])
+    assert not score.verdict(score.signs_of(p, a, None) + [score.claim_sign("TRICKED")])["freeze"]
+
+
+def test_two_payments_of_one_theft_are_no_history():
+    first, second = arrival(20000, clock="23:00"), arrival(20000, clock="23:04", ref="TX-2")
+    assert "KNOWN_PAYER" not in names(profile(transfers=[first, second]), second)
+
+
+def test_money_that_stays_in_a_strange_account_is_still_found():
+    a = arrival(40000)
+    signs = score.signs_of(profile(transfers=[a]), a, (70000, 45000)) + [score.claim_sign("UNAUTHORISED")]
+    verdict = score.verdict(signs)
+    assert verdict["freeze"] and score.only_amount(verdict)
+
+
+def test_a_normal_first_sale_is_not_frozen_on_a_report_alone():
+    a = arrival(9000)
+    p = profile(monthly=months(40000), transfers=[a])
+    signs = score.signs_of(p, a, (70000, 45000)) + [score.claim_sign("UNAUTHORISED"), {"name": "STATEMENT", "points": 1, "text": ""}, {"name": "UNUSUAL_FOR_PAYER", "points": 1, "text": ""}]
+    assert not score.verdict(signs)["freeze"]

@@ -5,8 +5,10 @@ from types import SimpleNamespace
 import pytest
 
 from app import db, store
+from app.engine.release import Release
 from app.engine.run import Run
 from app.engine.theft import Theft
+from app.fraud.profile import Profile
 from app.llm.client import LLM
 from app.llm.understand import read_with_words
 from app.rules.change import build_change
@@ -88,3 +90,46 @@ def test_a_case_of_an_ended_run_no_longer_looks_urgent():
     for case in (live, old):
         saved = store.get_case(case.id)
         assert (saved["status"], saved["urgent"]) == ("STOPPED", False)
+
+
+def test_the_victim_who_names_the_small_gift_is_still_helped():
+    gift = {"ref": "TX-1", "at": "2027-01-01T22:30:00+06:00", "amount": 500, "from_account": "DW-9", "to_account": "BC-1"}
+    sent = {"ref": "TX-2", "at": "2027-01-01T22:50:00+06:00", "amount": 20000, "from_account": "BC-1", "to_account": "DW-9"}
+    rows = [{**gift, "dir": "IN", "other": "DW-9"}, {**sent, "dir": "OUT", "other": "DW-9"}]
+    store.new_run("R-gift")
+    run = Run(store.current_run("R-gift"), SimpleNamespace())
+    run.set_clock("2027-01-01T23:00:00+06:00")
+    case = theft(run, "K-1", "DW-9")
+    case.message["customer"]["accounts"] = ["BC-1"]
+    case.state["claim"] = {"amount": None}
+
+    async def look_up(ref):
+        return {"TX-1": gift, "TX-2": sent}[ref]
+
+    async def account(_):
+        return {"type": "PERSONAL", "opened": "2022-01-01", "monthly": []}
+
+    async def transfers(_):
+        return rows
+    case.city = SimpleNamespace(transfer=look_up, account=account, transfers=transfers)
+    assert asyncio.run(case._use_reference("TX-1"))
+    assert [t["ref"] for t in case.state["reported"]] == ["TX-2"]
+
+
+def test_payments_of_the_same_night_do_not_make_a_regular_payer():
+    def paid(ref, at):
+        return {"ref": ref, "at": at, "dir": "IN", "amount": 20000, "other": "BC-1", "memo": ""}
+    night = [paid(f"TX-{i}", f"2027-01-01T22:0{i}:00+06:00") for i in range(3)]
+    past = [paid(f"TX-{i}", f"2026-1{i}-05T10:00:00+06:00") for i in range(2)] + night[2:]
+    record = {"opened": "2022-01-01", "monthly": []}
+    for transfers, regular in ((night, False), (past, True)):
+        p = Profile("DW-1", "DOEL", "PERSONAL", "2027-01-01T23:00:00+06:00", record, transfers)
+        assert ("REGULAR_PAYER" in {s["name"] for s in Release._signs(p, transfers[-1], None)}) is regular
+
+
+@pytest.mark.parametrize("decision, points", [("RELEASE_REFUSED", 2), ("RELEASED", -2)])
+def test_a_corrected_release_decision_moves_the_release_score_the_right_way(monkeypatch, decision, points):
+    signs = [{"name": "NEW_SENDER", "points": -2, "text": ""}]
+    fix = {"id": 1, "decision": decision, "reason": "checked at the branch", "features": {"type": "PERSONAL", "signs": ["NEW_SENDER"]}}
+    monkeypatch.setattr(store, "corrections_of", lambda bank: [fix])
+    assert [s["points"] for s in Release._corrected(signs, Profile("DW-1", "DOEL", "PERSONAL", "", {}))] == [points]

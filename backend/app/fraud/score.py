@@ -7,6 +7,7 @@ from .profile import SMALL, Profile, hours_between
 
 FREEZE_AT = 4
 HONEST_AT = 0
+BEHAVIOUR = {"LEFT_AT_ONCE", "SEVERAL_STRANGERS", "SAME_PATTERN_EARLIER", "WOKE_UP", "OTHER_VICTIMS", "FROM_SUSPECT", "SMALL_GIFT_FIRST"}
 ABOUT_THE_CLAIM = {"CALLER_DENIES", "CALLER_TRICKED", "STATEMENT", "UNUSUAL_FOR_PAYER", "FIRST_CONTACT", "OFFICER_CORRECTION"}
 
 
@@ -33,11 +34,14 @@ def signs_of(p: Profile, arrival: dict, usual: tuple[int, int] | None, linked: l
     """arrival: the transfer that brought the reported money, as this account's own record shows it."""
     amount, signs = arrival["amount"], []
     known = p.dealt_before(arrival)
-    earlier = p.dealings_with(arrival["other"], arrival["at"]) if arrival.get("other") else []
+    earlier = p.history_with(arrival) if arrival.get("other") else []
     if known:
         signs.append(_sign("KNOWN_PAYER", -3, f"The payer has dealt with this account before ({len(earlier) or 'some'} earlier transfers)"))
     elif known is False:
         signs.append(_sign("FIRST_CONTACT", 1, "The payer never dealt with this account before tonight"))
+
+    if gift := p.gift_before(arrival):
+        signs.append(_sign("SMALL_GIFT_FIRST", 2, f"This account first sent the payer {gift:,} Tk and then received {amount:,} Tk: a small sum that wins trust, then a large one"))
 
     if _honest_business(p, amount):
         signs.append(_sign("HONEST_BUSINESS", -4, f"A {p.type.lower()} with a steady past: about {p.usual_month:,.0f} Tk a month, so {amount:,} Tk is ordinary"))
@@ -105,6 +109,11 @@ def verdict(signs: list[dict]) -> dict:
     return {"score": score, "signs": signs, "freeze": score >= FREEZE_AT and receiver,     # a caller's word alone never freezes
             "honest": against and score <= HONEST_AT,
             "unsure": not against and score < FREEZE_AT or against and score > HONEST_AT}
+
+
+def only_amount(verdict: dict) -> bool:
+    """Frozen for the size of the payment and the caller's word; the account itself did nothing a thief does."""
+    return verdict["freeze"] and not BEHAVIOUR & {s["name"] for s in verdict["signs"]}
 
 
 def payer_signs(payer: Profile | None, arrival: dict) -> list[dict]:

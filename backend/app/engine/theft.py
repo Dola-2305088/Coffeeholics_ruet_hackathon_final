@@ -86,12 +86,22 @@ class Theft(Case):
         own = transfer["from_account"] in self.customer["accounts"]
         if not own and transfer["to_account"] in self.customer["accounts"]:
             self.once(f"in:{ref}", "CHECK", f"{ref} came into the caller's account, so it isn't money they lost")
-            return False
+            return await self._sent_back(transfer)
         self._report([transfer], "the caller's own payment" if own else "a payment from somebody else's account, reported by a third person")
         self.state["third_party"] = not own
         claimed = self.claim.get("amount")
         if claimed and claimed != transfer["amount"]:
             self.once("amount", "CHECK", f"The caller says {claimed:,} Tk, the record says {transfer['amount']:,} Tk. We follow the record")
+        return True
+
+    async def _sent_back(self, gift: dict) -> bool:
+        """The caller names money they received. Did they then send more to the same account?"""
+        profile = await self.profile(gift["to_account"])
+        sent = [t for t in profile.tonight("OUT") if t.get("other") == gift["from_account"] and t["at"] > gift["at"] and t["amount"] > gift["amount"]]
+        if not sent:
+            return False
+        self.unsure("The caller named money they received; we followed what they then sent to the same account")
+        self._report([await self.city.transfer(t["ref"]) for t in sent], "sent after receiving a smaller sum from the same account")
         return True
 
     async def _match_own_records(self) -> bool:
@@ -209,6 +219,9 @@ class Theft(Case):
                 judged[place.account] = verdict
             if verdict["freeze"]:
                 self._link(place.account)
+            if score.only_amount(verdict):
+                self.once(f"amount:{place.account}", "CHECK", f"{place.account} shows no thief-like behaviour, only an unusual payment and a report. "
+                          "We hold just this amount; an honest seller can get it back with proof", bank=bank)
         if trace.cashed and trace.cashed != self.state.get("cashed"):
             self.state["cashed"] = trace.cashed
             self.step("TRACE", f"{trace.cashed:,} Tk has been taken out as cash")

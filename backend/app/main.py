@@ -11,7 +11,7 @@ from .engine.manager import Manager
 from .llm.files import find_tesseract
 from .portal import api, auth
 
-VERSION = "v11"          # shows which version is really live
+VERSION = "v14"          # shows which version is really live
 
 
 @asynccontextmanager

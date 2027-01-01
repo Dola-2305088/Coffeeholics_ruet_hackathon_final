@@ -3,6 +3,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 NIGHT_HOURS = 12          # "tonight" = the last 12 hours
+SAME_EVENT_HOURS = 1       # payments this close together are one event, not a history
+GIFT_DAYS, GIFT_SHARE = 30, 0.25      # a small gift: recent, and at most a quarter of what was sent back
 SMALL = 1500              # everyday payments; below this a transfer is not followed
 
 
@@ -68,8 +70,20 @@ class Profile:
     def dealings_with(self, other: str, before: str) -> list[dict]:
         return [t for t in self.transfers if t.get("other") == other and t["at"] < before]
 
+    def history_with(self, transfer: dict) -> list[dict]:
+        """Earlier dealings with the other side. Several payments in the same hour are one event."""
+        return [t for t in self.dealings_with(transfer["other"], transfer["at"])
+                if t["dir"] != transfer["dir"] or hours_between(t["at"], transfer["at"]) > SAME_EVENT_HOURS]
+
+    def gift_before(self, transfer: dict) -> int:
+        """Small sums the receiver sent first to win trust: everything between the two is recent and small beside this payment."""
+        earlier = self.history_with(transfer) if transfer.get("other") else []
+        gifts = sum(t["amount"] for t in earlier if t["dir"] != transfer["dir"])
+        recent = all(hours_between(t["at"], transfer["at"]) <= GIFT_DAYS * 24 for t in earlier)
+        return gifts if recent and sum(t["amount"] for t in earlier) <= GIFT_SHARE * transfer["amount"] else 0
+
     def dealt_before(self, transfer: dict) -> bool | None:
-        """Has this account dealt with the other side before? None: the bank does not say."""
+        """Is there a real history with the other side? A small gift is none. None: the bank does not say."""
         if "other" in transfer:
-            return bool(self.dealings_with(transfer["other"], transfer["at"]))
+            return bool(self.history_with(transfer)) and not self.gift_before(transfer)
         return transfer.get("dealt_before")

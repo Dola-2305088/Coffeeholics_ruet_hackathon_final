@@ -1,7 +1,7 @@
 """A request to unfreeze money. Owning the account is not enough: the money's source must check out."""
 from .. import store
 from ..fraud import score
-from ..fraud.profile import Profile
+from ..fraud.profile import Profile, hours_between
 from ..llm.understand import read_with_words, understand
 from ..rules.policy import bank_of
 from . import texts
@@ -81,7 +81,10 @@ class Release(Case):
             self.step("LINK", f"The frozen money belongs to case {source.city_id}", {"case": source.id})
             self.state["money_of"] = source.id
             source.release_asked(self)
-        signs += score.apply_corrections(signs, store.corrections_of(profile.bank), profile.type)
+            if score.only_amount(source.state["assessments"].get(profile.account, {"freeze": False})):
+                self.unsure("This is one person's word against the other's: a report says stolen, and the owner's account shows no thief-like "
+                            "behaviour. The freeze stays, and a bank officer should look at proof of a sale or work")
+        signs += self._corrected(signs, profile)
         total = sum(s["points"] for s in signs)
         if freeze["account_id"] not in self.customer["accounts"]:
             total = -9
@@ -90,6 +93,12 @@ class Release(Case):
         if 0 < total < 3:
             self.unsure("Some records support the owner, but not enough to be sure, so the freeze stays")
         self.step("DECISION", f"{'Release' if release else 'Keep'} the freeze (score {total}, release from 3)", self.state["verdict"], profile.bank)
+
+    @staticmethod
+    def _corrected(signs: list[dict], profile: Profile) -> list[dict]:
+        """Corrections count suspicion. Here points speak for the owner, so their direction is turned around."""
+        found = score.apply_corrections(signs, store.corrections_of(profile.bank), profile.type)
+        return [sign | {"points": -sign["points"]} for sign in found]
 
     async def _claimed_source(self) -> str | None:
         """What the owner says the money is. The later statement counts over the first message."""
@@ -106,7 +115,7 @@ class Release(Case):
             return {"name": name, "points": points, "text": text}
         sender = payment.get("other")
         earlier = [t for t in p.dealings_with(sender, payment["at"]) if t["dir"] == "IN"]
-        alike = [t for t in earlier if 0.5 * payment["amount"] <= t["amount"] <= 2 * payment["amount"]]
+        alike = [t for t in earlier if hours_between(t["at"], payment["at"]) > 24 and 0.5 * payment["amount"] <= t["amount"] <= 2 * payment["amount"]]
         signs = []
         if len(alike) >= 2:
             signs.append(sign("REGULAR_PAYER", 3, f"{sender} paid this account {len(alike)} times before with similar amounts"))
