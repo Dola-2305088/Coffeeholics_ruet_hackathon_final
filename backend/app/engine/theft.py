@@ -402,6 +402,14 @@ class Theft(Case):
         self.save()
         self.wake()
 
+    def run_ended(self) -> None:
+        """A freeze that is still temporary or under review when the run ends doesn't count, so we don't show it as held."""
+        for freeze in self.freezes():
+            if freeze["status"] == "UNDER_REVIEW" or (freeze["status"] == "ACTIVE" and freeze["kind"] == "TEMPORARY"):
+                freeze["status"] = "LAPSED"
+                self.step("RESULT", f"The freeze on {freeze['account']} was never confirmed and ended with the run", bank=freeze["bank"], failed=True)
+        self.save()
+
     # ---- 6. close ----
     def age(self) -> float:
         return self.run.minutes_since(self.message["at"])

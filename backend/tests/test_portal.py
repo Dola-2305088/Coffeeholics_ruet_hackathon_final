@@ -74,3 +74,7 @@ def test_events_need_the_key(client):
     event = {"run_id": "R-0", "n": 0, "kind": "CONNECTION_CHECK", "at": ""}
     assert client.post("/events", json=event).status_code == 401
     assert client.post("/events", json=event, headers={"Authorization": "Bearer test-key"}).status_code == 200
+
+
+def test_an_uptime_monitor_can_use_head(client):
+    assert client.head("/health").status_code == 200 and client.get("/health").json()["ok"]

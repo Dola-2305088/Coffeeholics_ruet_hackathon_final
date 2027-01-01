@@ -10,7 +10,7 @@ from .config import FRONTEND, settings
 from .engine.manager import Manager
 from .portal import api, auth
 
-VERSION = "v5"          # shows which version is really live
+VERSION = "v7"          # shows which version is really live
 
 
 @asynccontextmanager
@@ -33,7 +33,7 @@ async def events(request: Request, authorization: str = Header("")):
     return {"ok": True}
 
 
-@app.get("/health")
+@app.api_route("/health", methods=["GET", "HEAD"])      # uptime monitors ask with HEAD
 def health():
     return {"ok": True, "version": VERSION}
 

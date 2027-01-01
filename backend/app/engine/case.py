@@ -25,7 +25,7 @@ INFO_WORDS = {
     "HOW_IT_HAPPENED": "how it happened", "TRANSACTION_ID": "the transaction id", "AMOUNT_AND_TIME": "the amount and time",
     "POLICE_REPORT": "the police report", "SOURCE_OF_MONEY": "where the money came from", "ONE_TIME_CODE": "the one-time code",
     "RECENT_ACTIVITY": "recent activity on the account"}
-WEAK_READERS = ("OCR, weak", "unreadable")
+WEAK_READERS = ("OCR, weak", "vision model, weak", "unreadable")
 
 
 class Case:

@@ -79,6 +79,10 @@ class LLM:
                 answer = json.loads(text[text.index("{"): text.rindex("}") + 1])
         except (httpx.HTTPError, ValueError, KeyError, IndexError) as problem:
             error = type(problem).__name__
+            if isinstance(problem, httpx.HTTPError):            # no connection or too slow: let the next model answer first
+                model.resting_until = time.monotonic() + 20
+        if error:
+            store.add_failure("LLM", f"{model.name}, {purpose}: {error}", case_id=case_id)
         self._record(model, purpose, case_id, used, error, started)
         return answer if isinstance(answer, dict) else None
 
@@ -87,7 +91,7 @@ class LLM:
         content = user if not images else [{"type": "text", "text": user}] + [
             {"type": "image_url", "image_url": {"url": "data:image/png;base64," + base64.b64encode(i).decode()}}
             for i in images]
-        return {"model": model.name, "max_tokens": max_tokens + 600, "temperature": 0,
+        return {"model": model.name, "max_tokens": max_tokens + (2000 if images else 600), "temperature": 0,
                 "reasoning_effort": "low", "response_format": {"type": "json_object"},
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}]}
 

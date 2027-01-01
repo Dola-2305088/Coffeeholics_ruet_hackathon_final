@@ -126,6 +126,9 @@ class Run:
         self._reading.add(case_id)
         claim = await understand(self.llm, message["text"], case_id)
         kind = choose_kind(claim, message)
+        if kind == "ENQUIRY" and claim["word_lists"] == "RELEASE" and await self._has_freeze(message["customer"]):
+            kind = "RELEASE"              # the records settle what the two readings disagree about
+            claim["unsure"] += " The customer's account has a freeze, so we treat this as a release request."
         row = {"id": case_id, "run_uid": self.uid, "city_case_id": None, "kind": kind, "status": "OPEN", "bank": message["bank"],
                "state": {"message": message, "claim": claim}}
         store.add_case(**row, outcome=None, title=message["text"][:70], customer=message["customer"]["name"],
@@ -136,6 +139,13 @@ class Run:
         if claim["unsure"]:
             case.state["unsure"].append(claim["unsure"].strip())
         await case.live()
+
+    async def _has_freeze(self, customer: dict) -> bool:
+        for account in customer["accounts"]:
+            record = await self.city.account(account)
+            if any(f["status"] in ("ACTIVE", "UNDER_REVIEW") for f in record.get("freezes", record.get("own_freezes", []))):
+                return True
+        return False
 
     async def _action_result(self, event: dict) -> None:
         for case in list(self.cases.values()):
@@ -187,6 +197,8 @@ class Run:
         store.save_run(self.uid, status="ENDED")
         for case in self.cases.values():
             case.wake()
+            if isinstance(case, Theft):
+                case.run_ended()
             if not case.finished:
                 case.unsure("The run ended before this case was closed")
                 case.save()

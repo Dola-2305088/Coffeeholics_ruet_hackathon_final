@@ -26,7 +26,7 @@ $env:SESSION_SECRET = "any long text"
 
 In the Test Runner's dashboard, register `http://host.docker.internal:8000/events`, press "Check connection", and start a problem. Open `http://localhost:8000` and sign in as `admin@goldenhour.example`.
 
-If Tesseract isn't installed on the laptop, scans go to Gemini. The Docker image has Tesseract.
+Scans need Tesseract. The Docker image has it. On a laptop, run `winget install --id UB-Mannheim.TesseractOCR` and restart the backend; without it, scans depend on Gemini alone.
 
 Check the LLM keys with `.\.venv\Scripts\python.exe -m scripts.check_llm`. It tries every configured model once with a Bangla message.
 
