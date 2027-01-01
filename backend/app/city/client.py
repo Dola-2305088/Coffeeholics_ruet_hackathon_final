@@ -58,7 +58,7 @@ class CityClient:
                 error = answer.json()
             except ValueError:
                 error = {}
-            failure = CityError(answer.status_code, error.get("error", "HTTP_ERROR"), error.get("message", ""))
+            failure = CityError(answer.status_code, error.get("error", "HTTP_ERROR"), error.get("message") or f"no proper answer, status {answer.status_code}")
             # A refused-for-speed request did not happen, so it is always safe to send again.
             # A lookup changes nothing, so it can be repeated after any temporary failure.
             again = failure.status == 429 or (method == "GET" and failure.temporary and attempt < 3)

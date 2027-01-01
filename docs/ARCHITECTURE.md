@@ -72,7 +72,7 @@ We freeze from 4. The largest single sign gives 3, so one sign is never enough, 
 
 Each bank's rules sit in `backend/data/policies.json`, read by hand from its documents. Code picks the rule, splits or limits the amount, and asks for missing evidence. The document id is saved with every freeze.
 
-A rule change during the run is read twice, by fixed patterns and by the LLM. If they differ, the stricter reading wins: extra evidence is accepted, missing evidence is not. Freezes under review are then confirmed under the new rule. Only a bank or the city can issue a rule.
+A rule change during the run is read twice, by fixed patterns and by the LLM. If they differ, the stricter reading wins: extra evidence is accepted, missing evidence is not. Freezes under review are then confirmed under the new rule, also a freeze the bank accepted just after the change. A changed document that is not about freezing leaves the freeze rules alone. Only a bank or the city can issue a rule.
 
 ## 5. When things fail
 
@@ -118,7 +118,7 @@ Each LLM call is saved with its tokens, price and time, and added up per case. W
 | An LLM agent that chooses the actions | Hard to explain, to repeat and to restart; one bad answer freezes an honest person |
 | A queue and several workers | One run has a handful of cases. One process with saved state survives a stop with fewer parts to fail |
 | A trained fraud model | There is no labelled data, and an officer couldn't check its reasons |
-| A vector database | 85 documents; word matching with Bangla and Banglish synonyms is free and can be explained |
+| A vector database | 97 documents; word matching with Bangla and Banglish synonyms is free and can be explained |
 | Freezing everything on the trail | It would stop honest shops. We accept losing some money instead |
 | A separate front-end host | A second deployment and cross-site sign-in for two small panels |
 

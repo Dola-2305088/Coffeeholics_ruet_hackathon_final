@@ -195,12 +195,14 @@ class Run:
     def _end(self) -> None:
         self.ended = True
         store.save_run(self.uid, status="ENDED")
+        store.stop_open_cases()
         for case in self.cases.values():
             case.wake()
             if isinstance(case, Theft):
                 case.run_ended()
             if not case.finished:
                 case.unsure("The run ended before this case was closed")
+                case.status = "STOPPED"
                 case.save()
 
     # ---- what cases may ask about each other ----

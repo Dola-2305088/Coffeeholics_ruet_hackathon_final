@@ -9,6 +9,7 @@ from app.engine.run import Run
 from app.engine.theft import Theft
 from app.llm.client import LLM
 from app.llm.understand import read_with_words
+from app.rules.change import build_change
 
 db.create_tables()
 
@@ -62,3 +63,28 @@ def test_a_misread_message_from_a_frozen_account_becomes_a_release_request():
         patch.setattr("app.engine.release.Release.live", live)
         asyncio.run(run._take_in(message))
     assert next(iter(run.cases.values())).KIND == "RELEASE"
+
+
+def test_a_freeze_accepted_just_after_a_rule_change_is_confirmed_under_the_new_rule():
+    store.new_run("R-late")
+    run = Run(store.current_run("R-late"), SimpleNamespace())
+    event = {"bank": "DOEL", "withdrawn": "DW-C11", "document": {"id": "DW-NEW", "title": "New rule"}}
+    change = build_change(event, run.policies.banks["DOEL"]["lanes"], "Every request now needs a trace and a statement.")
+    run.changes.append(change)
+    run.policies.apply(change)
+    case = theft(run, "K-1", "DW-1")
+    case.state["places"] = {"DW-1": {"tries": 1}}
+    case._freeze_answered({"account_id": "DW-1", "amount": 100, "basis": "DW-C11"}, {"status": "ACCEPTED", "freeze_id": "F1"}, "DOEL")
+    assert (case.freezes()[0]["status"], case.freezes()[0]["new_basis"]) == ("UNDER_REVIEW", "DW-NEW")
+
+
+def test_a_case_of_an_ended_run_no_longer_looks_urgent():
+    store.new_run("R-over")
+    run = Run(store.current_run("R-over"), SimpleNamespace())
+    live, old = theft(run, "K-1", "NB-1"), theft(run, "K-2", "NB-1")
+    del run.cases[old.id]                                     # left open by an earlier version
+    run._end()
+    store.stop_open_cases()
+    for case in (live, old):
+        saved = store.get_case(case.id)
+        assert (saved["status"], saved["urgent"]) == ("STOPPED", False)

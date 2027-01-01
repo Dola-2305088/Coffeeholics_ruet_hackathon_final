@@ -37,7 +37,7 @@ export async function showCase(root, { path, id, back, officer, open }) {
   root.innerHTML = `
     <div><button id="back" class="tiny">Back to all cases</button></div>
     <section class="card"><div class="between"><div><h1>${esc(c.title)}</h1><p class="soft">${esc(KIND[c.kind])} ${esc(c.city_case_id || "")} from ${esc(c.customer)}, ${clock(c.opened)}${c.closed ? ` to ${clock(c.closed)}` : ""}</p></div>
-      <div>${tag(c.status === "OPEN" ? "OPEN" : c.outcome || "ANSWERED")} ${c.urgent ? `<span class="tag bad">Urgent: money can still move</span>` : ""}</div></div>
+      <div>${tag(c.status === "CLOSED" ? c.outcome || "ANSWERED" : c.status)} ${c.urgent ? `<span class="tag bad">Urgent: money can still move</span>` : ""}</div></div>
       <div class="stats">${c.stolen ? `<div><b>${taka(d.map.stolen)}</b>stolen</div><div><b>${taka(d.map.frozen)}</b>frozen</div><div><b>${taka(d.map.cashed)}</b>taken as cash</div>` : ""}<div><b>${dollars(c.cost)}</b>estimated LLM cost</div></div></section>
     ${c.unsure?.length ? `<section class="note gold"><b>What the system was unsure about</b>${c.unsure.map(u => `<div>${esc(u)}</div>`).join("")}</section>` : ""}
     ${d.sharing_note ? `<section class="note small">${esc(d.sharing_note)}</section>` : ""}

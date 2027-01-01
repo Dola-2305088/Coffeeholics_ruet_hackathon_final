@@ -348,7 +348,8 @@ class Theft(Case):
             old = next((f for f in self.freezes() if f["id"] == result["freeze_id"]), None)
             old.update(values) if old else self.freezes().append(values | {"first": self.run.now()})
             if self.run.policies.lane(bank, body["basis"]) is None:      # the rule changed while the bank was working
-                (old or self.freezes()[-1])["status"] = "UNDER_REVIEW"
+                new_basis = next((c["document"] for c in reversed(self.run.changes) if c["withdrawn"] == body["basis"] and c["lanes"]), None)
+                (old or self.freezes()[-1]).update(status="UNDER_REVIEW", new_basis=new_basis or body["basis"])
             return
         reason = result.get("reason")
         if reason == "WRONG_CHANNEL":
@@ -386,7 +387,7 @@ class Theft(Case):
             if freeze["id"] in under_review:
                 freeze |= {"status": "UNDER_REVIEW", "new_basis": change["document"], "refusals": 0}
                 self.step("RULE", f"The rule behind {freeze['id']} changed. It must be confirmed under {change['document']}",
-                          {"needs": change["lanes"][0]["needs"]}, freeze["bank"])
+                          {"needs": [lane["needs"] for lane in change["lanes"]]}, freeze["bank"])
         self.save()
         self.wake()
 

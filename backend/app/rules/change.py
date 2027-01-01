@@ -53,14 +53,19 @@ def read_with_patterns(text: str) -> dict:
 
 
 def build_change(event: dict, old_lanes: list[dict], text: str, llm: dict | None = None) -> dict:
-    """Turn a RULE_CHANGE event into lanes that Policies.apply understands."""
+    """Turn a RULE_CHANGE event into lanes that Policies.apply understands.
+
+    A withdrawn document that allowed no freeze gives no lanes, so it can never open a new way to freeze.
+    """
     facts, document = read_with_patterns(text), event["document"]
     llm = llm or {}
     needs = set(facts["needs"]) | {n for n in llm.get("needs", []) if n in _EVIDENCE}
     notes = []
     if llm and set(llm.get("needs", [])) != set(facts["needs"]):
         notes.append("The two readings of the document differ on evidence, so the stricter one is used")
-    base = [lane for lane in old_lanes if lane["basis"] == event["withdrawn"]] or old_lanes[-1:]
+    base = [lane for lane in old_lanes if lane["basis"] == event["withdrawn"]]
+    if not base:
+        notes.append(f"{event['withdrawn']} is not a rule about freezing, so the freeze rules stay as they are")
     lanes = []
     for old in base:
         lane = copy.deepcopy(old)

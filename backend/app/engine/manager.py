@@ -48,6 +48,7 @@ class Manager:
 
     async def resume(self) -> None:
         """Called once at start: pick up every run that had not ended."""
+        store.stop_open_cases()
         self._spawn(self.check_city())
         for row in store.rows(select(db.runs).where(db.runs.c.status != "ENDED")):
             run = self.runs[row["uid"]] = Run(row, self.llm)
@@ -63,6 +64,7 @@ class Manager:
                 store.add_failure("restart", repr(problem), run.uid)
                 if getattr(problem, "code", "") == "RUN_NOT_FOUND":
                     store.save_run(run.uid, status="ENDED")   # a run of another city; its records stay
+                    store.stop_open_cases()
                     return
                 await asyncio.sleep(wait)
 

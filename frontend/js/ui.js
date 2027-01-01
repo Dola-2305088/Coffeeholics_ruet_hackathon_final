@@ -8,7 +8,7 @@ export const realTime = seconds => new Date(seconds * 1000).toLocaleString("en-G
 const LOOK = {
   RECOVERED: ["good", "Recovered"], RELEASED: ["good", "Released"], ANSWERED: ["", "Answered"], PARTIAL: ["gold", "Partly recovered"],
   LOST: ["bad", "Lost"], REJECTED: ["", "Not acted on"], DUPLICATE: ["", "Duplicate"], RELEASE_REFUSED: ["", "Freeze stays"],
-  OPEN: ["ice", "Working"], ACTIVE: ["ice", "Active"], UNDER_REVIEW: ["gold", "Under review"], LAPSED: ["bad", "Lapsed"],
+  OPEN: ["ice", "Working"], STOPPED: ["", "Run stopped"], ACTIVE: ["ice", "Active"], UNDER_REVIEW: ["gold", "Under review"], LAPSED: ["bad", "Lapsed"],
   APPROVED: ["good", "Approved"], SUSPENDED: ["bad", "Suspended"], PENDING: ["gold", "Waiting for approval"], NONE: ["", "No account yet"], RUNNING: ["ice", "Running"], ENDED: ["", "Ended"],
 };
 export const KIND = { THEFT: "Theft report", RELEASE: "Release request", PRIVACY: "Asked about another account", ENQUIRY: "Question or message" };
@@ -36,7 +36,7 @@ export function caseTable(cases, { cost = false } = {}) {
   const rows = cases.map(c => `<tr class="go" data-case="${esc(c.id)}">
     <td class="num">${clock(c.opened)}</td>
     <td><button class="link">${esc(c.title)}</button><div class="soft small">${esc(c.customer)}, ${esc(KIND[c.kind] || c.kind)}</div></td>
-    <td>${tag(c.status === "OPEN" ? "OPEN" : c.outcome || "ANSWERED")}
+    <td>${tag(c.status === "CLOSED" ? c.outcome || "ANSWERED" : c.status)}
       ${c.urgent ? `<span class="tag bad">Urgent: money can still move</span>` : ""}
       ${c.unsure?.length ? `<span class="tag gold">Unsure</span>` : ""}</td>
     <td>${esc((c.banks || []).join(", "))}</td>

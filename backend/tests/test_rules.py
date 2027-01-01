@@ -54,3 +54,8 @@ def test_english_change_moves_the_approval_limit():
 
 def test_evidence_no_longer_needed_is_dropped():
     assert "STATEMENT" in read_with_patterns("The statement is no longer needed.")["dropped"]
+
+
+def test_a_change_that_is_not_about_freezing_opens_no_new_way_to_freeze():
+    p = _change("DOEL", "DW-M02", "To release money, a statement is needed.")
+    assert [lane["basis"] for lane in p.banks["DOEL"]["lanes"]] == ["DW-C11"]

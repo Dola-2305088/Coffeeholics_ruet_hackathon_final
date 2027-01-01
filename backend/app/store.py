@@ -97,6 +97,12 @@ def save_case(case_id: str, **values) -> None:
     write(update(db.cases).where(db.cases.c.id == case_id).values(**mask(values)))
 
 
+def stop_open_cases() -> None:
+    """A case of a run that is over can't go on, so it must not look as if somebody still works on it."""
+    over = select(db.runs.c.uid).where(db.runs.c.status == "ENDED")
+    write(update(db.cases).where(db.cases.c.status == "OPEN", db.cases.c.run_uid.in_(over)).values(status="STOPPED", urgent=False))
+
+
 def get_case(case_id: str) -> dict | None:
     return one(select(db.cases).where(db.cases.c.id == case_id))
 
