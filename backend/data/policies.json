@@ -1,0 +1,58 @@
+{
+  "_about": "The freeze rules of each bank, read once from the bank documents and checked by hand. Every entry names its source. Rule changes during a run are read by rules/change.py and never written here.",
+  "banks": {
+    "BCB": {
+      "name": "Byte City Bank",
+      "lanes": [
+        {"basis": "BC-M04", "kind": "PERMANENT", "needs": ["TRACE"], "approval_above": 100000, "one_request_per_account": true,
+         "source": "BC-M04 1.1 to 1.4: trace; above 100,000 Tk a duty manager's approval; do not split"}
+      ],
+      "release": {"needs": ["ACCOUNT_CHECK", "TRACE"], "source": "BC-M04 2.1, 2.2: the payment must fit the account's normal business; owning the account is not a reason"},
+      "usual": {"STUDENT": [20000, 10000], "SALARY": [70000, 50000], "PERSONAL": [70000, 50000]}
+    },
+    "DOEL": {
+      "name": "Doel Wallet",
+      "lanes": [
+        {"basis": "DW-C11", "kind": "PERMANENT", "needs": ["TRACE"], "per_request": 50000,
+         "source": "DW-C11 1 to 4: trace; up to 50,000 Tk in one request, more in separate requests"}
+      ],
+      "release": {"needs": ["ACCOUNT_CHECK", "STATEMENT"], "source": "DW-M02 2.1, 2.2: the customer says where the money came from, and the records must agree"},
+      "usual": {"STUDENT": [15000, 8000], "SALARY": [60000, 45000], "PERSONAL": [70000, 45000], "AGENT": [65000, 9000]}
+    },
+    "NEON": {
+      "name": "Neon Bank",
+      "lanes": [
+        {"basis": "NB-M03", "kind": "PERMANENT", "needs": ["TRACE"], "police_above": 25000,
+         "source": "NB-M03 1.1 to 1.3: trace; above 25,000 Tk also the police report"},
+        {"basis": "NB-C14", "kind": "TEMPORARY", "needs": ["TRACE", "STATEMENT"], "minutes": 30, "seen_minutes": 20, "_seen": "In a Test Runner run the city ended this freeze after 20 minutes, not 30. The statement says: believe the API.", "renewable": true,
+         "confirm": {"needs": ["TRACE"], "police_above": 25000},
+         "source": "NB-C14 1 to 5: trace and statement; 30 minutes; above 25,000 Tk confirming needs the police report"}
+      ],
+      "release": {"needs": ["ACCOUNT_CHECK", "STATEMENT"], "source": "NB-M03 2.1 to 2.3: the account must support the statement, otherwise the freeze stays"},
+      "usual": {"STUDENT": [20000, 7500], "SALARY": [80000, 45000], "PERSONAL": [60000, 45000]},
+      "usual_notes": [
+        {"type": "STUDENT", "month": 60000, "until": "2027-01-31", "only_if_paid_to": "a university or college",
+         "source": "NB-C16: semester fees"}
+      ]
+    },
+    "OHB": {
+      "name": "Old Harbour Bank",
+      "lanes": [
+        {"basis": "OH-M05", "kind": "PERMANENT", "needs": ["TRACE", "ACCOUNT_CHECK"],
+         "night": {"from": "23:30", "to": "06:00", "channel": "NIGHT"},
+         "source": "OH-M05 1.1 to 1.3: trace and account check, no upper limit; OH-C07: channel NIGHT from 23:30 to 06:00"}
+      ],
+      "release": {"needs": ["ACCOUNT_CHECK", "TRACE"], "source": "OH-M05 2.1, 2.2: regular earlier payments from the sender support a release"},
+      "usual": {"STUDENT": [15000, 7000], "SALARY": [60000, 50000], "PERSONAL": [60000, 45000]}
+    },
+    "SKY": {
+      "name": "Skyline Bank",
+      "lanes": [
+        {"basis": "SK-M01", "kind": "PERMANENT", "needs": ["TRACE", "STATEMENT"],
+         "source": "SK-M01 2.1 to 2.3: trace and the caller's statement, no amount limit"}
+      ],
+      "release": {"needs": ["ACCOUNT_CHECK", "STATEMENT"], "source": "SK-M01 3"},
+      "usual": {"STUDENT": [15000, 7000], "SALARY": [60000, 50000], "PERSONAL": [85000, 45000]}
+    }
+  }
+}

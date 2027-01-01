@@ -1,0 +1,7 @@
+{
+  "_about": "US dollars per million tokens, input and output, read from the providers' price lists on 1 January 2027. Used for the cost shown per case, also while a free tier is in use.",
+  "openai/gpt-oss-120b": [0.15, 0.60],
+  "openai/gpt-oss-20b": [0.07, 0.30],
+  "gemini-3.6-flash": [1.50, 7.50],
+  "default": [1.50, 7.50]
+}
